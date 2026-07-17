@@ -11,8 +11,8 @@ Contact: haohq19@gmail.com
 </div>
 
 <p align="center">
-  <a href="https://youtu.be/yz7j-giwJZc">
-    <img src="media/thumbnail.png" alt="Motion-aware Event Suppression for Event Cameras" width="800"/>
+  <a href="https://youtu.be/qaVeSqEt8IM">
+    <img src="media/thumbnail.png" alt="Low-Latency Event-Based Object Detection with Spatially-Sparse Linear Attention" width="1280"/>
   </a>
 </p>
 
