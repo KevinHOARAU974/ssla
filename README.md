@@ -1,17 +1,28 @@
 # Code for ECCV 2026 Paper "Low-latency Event-based Object Detection with Spatially-Sparse Linear Attention"
 
-![image](media/ssla.png)
+A linear-attention-based **asynchronous** neural network with **spatially sparse activation** for low-latency object detection with event cameras.
 
-Paper available at [arxiv](https://arxiv.org/abs/2603.06228).
+Paper: [arXiv](https://arxiv.org/abs/2603.06228). 
+Video: [YouTube](https://youtu.be/qaVeSqEt8IM). 
 Contact: haohq19@gmail.com
 
-## TLDR
+<div align="center">
 
-Linear attention model with **spatially sparse activation** for low-latency event-based object detection.
+</div>
+
+<p align="center">
+  <a href="https://youtu.be/yz7j-giwJZc">
+    <img src="media/thumbnail.png" alt="Motion-aware Event Suppression for Event Cameras" width="800"/>
+  </a>
+</p>
+
+## 
 
 ## Abstract
 
 Event cameras provide sequential visual data with spatial sparsity and high temporal resolution, making them attractive for low-latency object detection. Existing asynchronous event-based neural networks realize this low-latency advantage by updating predictions event-by-event, but still suffer from two bottlenecks: recurrent architectures are difficult to train efficiently on long sequences, and improving accuracy often increases per-event computation and latency. Linear attention is appealing in this setting because it supports parallel training and recurrent inference. However, standard linear attention updates a global state for every event, yielding a poor accuracy-efficiency trade-off, which is problematic for object detection, where fine-grained representations and thus states are preferred. The key challenge is therefore to introduce sparse state activation that exploits event sparsity while preserving efficient parallel training. We propose Spatially-Sparse Linear Attention (SSLA), which introduces a mixture-of-spaces state decomposition and a scatter-compute-gather training procedure, enabling state-level sparsity as well as training parallelism. Built on SSLA, we develop an end-to-end asynchronous linear attention model, SSLA-Det, for event-based object detection. On Gen1 and N-Caltech101, SSLA-Det achieves state-of-the-art accuracy among asynchronous methods, reaching 0.375 mAP and 0.515 mAP, respectively, while reducing per-event computation by more than 20 times compared to the strongest prior asynchronous baseline, demonstrating the potential of linear attention for low-latency event-based vision.
+
+## 
 
 ## Installation
 
