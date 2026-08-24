@@ -15,4 +15,4 @@ num_workers: 8
 # training
 batch_size: 8
 use_ema: True
-resume_ckpt: '/home/haohq/mos/checkpoints/large_ncaltech101_epoch200.ckpt'
+resume_ckpt: 'checkpoints/large_ncaltech101_epoch200.ckpt'
