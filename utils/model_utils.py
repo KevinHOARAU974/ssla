@@ -1,7 +1,7 @@
 from copy import deepcopy
 
 import torch
-import pytorch_lightning as pl
+import lightning.pytorch as pl
 
 
 class EMACallback(pl.Callback):

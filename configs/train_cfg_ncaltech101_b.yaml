@@ -1,0 +1,25 @@
+# random
+seed: 2025
+
+# model
+model_cfg: 'configs/model/MOS_B_NCaltech101.yaml'
+hot_pixel_thres: 10000
+conf_thres: 0.001
+iou_thres: 0.65
+
+# data
+dataset_name: 'NCaltech101'
+window_size: 1.0  # in seconds
+num_workers: 8
+
+# training
+batch_size: 16
+gradient_batch_size: 32 # equivalent batch size for gradient accumulation
+learning_rate: 1.0e-3
+weight_edcay: 0
+save_checkpoint: True
+max_epoch: 400
+do_validation: False
+sync_bn: True
+use_ema: True
+checkpoint_dir: 'checkpoints/'

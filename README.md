@@ -1,4 +1,4 @@
-# Code for ECCV 2026 Paper "Low-latency Event-based Object Detection with Spatially-Sparse Linear Attention"
+# Code for ECCV 2026 Paper "Low-Latency Event-Based Object Detection with Spatially-Sparse Linear Attention"
 
 A linear-attention-based **asynchronous** neural network with **spatially sparse activation** for low-latency object detection with event cameras.
 
@@ -76,6 +76,9 @@ As with training, settings are controlled using ```.yaml``` configuration files.
 ```
 python test.py --test_cfg={path_to_cfg}
 ```
+
+You can download our checkpoints from [Google Drive](https://drive.google.com/drive/folders/1sCcDlYpDL_SXwxHUmaxwfj_vh_16wna9?usp=sharing) and place them under ```./checkpoints```.
+
 ## Compute FLOPS
 
 Use the ```compute_flops.py``` script to compute FLOPS.

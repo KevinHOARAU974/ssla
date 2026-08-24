@@ -1,0 +1,18 @@
+# random
+seed: 2025
+
+# model
+model_cfg: 'configs/model/MOS_S_NCaltech101.yaml'
+hot_pixel_thres: 10000
+conf_thres: 0.001
+iou_thres: 0.65
+
+# data
+dataset_name: 'NCaltech101'
+window_size: 1.0  # in seconds
+num_workers: 8
+
+# training
+batch_size: 8
+use_ema: True
+resume_ckpt: '/home/haohq/mos/checkpoints/small_ncaltech101_epoch200.ckpt'
