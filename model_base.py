@@ -11,6 +11,7 @@ class BaseModel(LightningModule):
     def __init__(self, 
             batch_size: int = 1, 
             dataset: str = 'Gen1',
+            dataset_path : str = 'data/',
             window_size: float = 0.1,
             start_lr: float = 1e-3,
             weight_decay: float = 1e-2,
@@ -21,6 +22,7 @@ class BaseModel(LightningModule):
         super().__init__()
         self.batch_size = batch_size
         self.dataset = dataset
+        self.dataset_path = dataset_path
         self.window_size = window_size
         self.start_lr = start_lr
         self.weight_decay = weight_decay
@@ -46,10 +48,17 @@ class BaseModel(LightningModule):
     def setup(self, stage=None):
         self.train_dataset, self.val_dataset, self.test_dataset = get_dataset(
             self.dataset,
+            self.dataset_path,
             window_size=self.window_size,
             do_validation=self.do_validation,
         )
         self.classes = self.test_dataset.classes
+
+
+        print(f"Setup stage: {stage}")
+        print(f"Train dataset: {len(self.train_dataset)}")
+        print(f"Val dataset: {len(self.val_dataset)}")
+        print(f"Test dataset: {len(self.test_dataset)}")
 
 
     def train_dataloader(self):
@@ -72,9 +81,9 @@ class BaseModel(LightningModule):
         scheduler = torch.optim.lr_scheduler.CosineAnnealingWarmRestarts(optimizer, T_0=self.num_epochs)
         return {"optimizer": optimizer, "lr_scheduler": scheduler, "monitor": "val/loss"}
 
-    def on_before_optimizer_step(self, optimizer):
-        self.log_dict({'train/'+k:v for k,v in grad_norm(self, norm_type=2).items()})
-        return
+    # def on_before_optimizer_step(self, optimizer):
+    #     self.log_dict({'train/'+k:v for k,v in grad_norm(self, norm_type=2).items()})
+    #     return
 
     def log_metrics(self, metrics):
         self.log_dict(metrics)

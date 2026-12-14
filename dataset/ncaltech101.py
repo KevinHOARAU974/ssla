@@ -101,7 +101,7 @@ class NCaltech101(Dataset):
         elif split == 'val':
             self.load_dir = os.path.join(self.root, "validation")
         elif split == 'test':
-            self.load_dir = os.path.join(self.root, "testing")
+            self.load_dir = os.path.join(self.root, "test")
         
         self.load_dir = Path(self.load_dir)
         self.classes = sorted([d.name for d in self.load_dir.glob("*")])

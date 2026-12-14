@@ -9,17 +9,18 @@ iou_thres: 0.65
 
 # data
 dataset_name: 'NCaltech101'
+dataset_path: '../../data/ncaltech101'
 window_size: 1.0  # in seconds
 num_workers: 8
 
 # training
-batch_size: 16
+batch_size: 8
 gradient_batch_size: 32 # equivalent batch size for gradient accumulation
 learning_rate: 1.0e-3
 weight_edcay: 0
 save_checkpoint: True
-max_epoch: 400
-do_validation: False
+max_epoch: 1
+do_validation: True
 sync_bn: True
 use_ema: True
 checkpoint_dir: 'checkpoints/'

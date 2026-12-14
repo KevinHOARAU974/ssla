@@ -4,11 +4,14 @@ import yaml
 from pprint import pprint
 import datetime
 
+import numpy as np
+
 import torch
 torch.set_float32_matmul_precision('high') 
 
 import lightning
 from lightning.pytorch.callbacks import ModelCheckpoint
+from lightning.pytorch.loggers import WandbLogger
 
 from model_mos import MosModel
 from utils.model_utils import EMACallback
@@ -56,6 +59,7 @@ def main(train_cfg_path):
         iou_thres=train_cfg.get('iou_thres', 0.65),
         batch_size=batch_size,
         dataset=dataset_name, 
+        dataset_path=train_cfg.get('dataset_path'), 
         window_size=train_cfg.get('window_size', 0.1), 
         start_lr=train_cfg.get('learning_rate', 1e-3), 
         weight_decay=train_cfg.get('weight_decay', 1e-2),
@@ -72,8 +76,9 @@ def main(train_cfg_path):
     print(f"Saving checkpoints to %s" % checkpoint_dirpath)
     checkpoint_callback = ModelCheckpoint(
         dirpath=checkpoint_dirpath,
-        monitor='val/loss' if train_cfg.get('do_validation', True) else 'train/loss',
-        save_top_k=10,
+        monitor='validation/metric/mAP' if train_cfg.get('do_validation', True) else 'training/loss',
+        save_top_k=1,
+        mode='max' if train_cfg.get('do_validation', True) else "min",
         save_last=True,
         save_weights_only=False,
     )
@@ -82,6 +87,30 @@ def main(train_cfg_path):
     if use_ema:
         ema_callback = EMACallback()
         callbacks.append(ema_callback)
+
+    wandb_logger = WandbLogger(
+        project=train_cfg.get("wandb_project", "low_latency-ncaltech101-detection"),
+        name=train_cfg.get("wandb_run_name", "ssla"),
+        save_dir=checkpoint_dirpath,
+    )
+    run = wandb_logger.experiment
+
+    wandb_logger.experiment.config.update(
+        {"train": train_cfg, "model": model_config},
+        allow_val_change=True,
+    )
+
+    run.define_metric(
+        "training/*",
+        step_metric="_step",
+        overwrite=True,
+    )
+
+    run.define_metric(
+        "validation/metric/*",
+        step_metric="epoch",
+        overwrite=True,
+    )
     
     trainer = lightning.Trainer(
         accelerator="gpu",
@@ -92,14 +121,28 @@ def main(train_cfg_path):
         accumulate_grad_batches=accumulate_grad,
         callbacks=callbacks,
         deterministic=True,
-        logger=True,
+        logger=wandb_logger,
         limit_val_batches=1.0,
         num_sanity_val_steps=2,
         fast_dev_run=False,
-        sync_batchnorm=train_cfg.get('sync_bn', False)
+        sync_batchnorm=train_cfg.get('sync_bn', False),
+        log_every_n_steps=1,
+    )
+
+    print(model.backbone)
+    print(model.head)
+
+    num_params = sum([np.prod(p.size()) for p in model.parameters()])
+    print(f"Training with {num_params} number of parameters.")
+
+    wandb_logger.experiment.config.update(
+        {"num_params": num_params},
+        allow_val_change=True,
     )
 
     trainer.fit(model)
+
+    trainer.test(model, ckpt_path="best")
 
 
 if __name__ == '__main__':

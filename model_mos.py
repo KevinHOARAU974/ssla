@@ -302,22 +302,34 @@ class MosModel(BaseModel):
     def training_step(self, batch, batch_idx):
         output = self(batch)
         loss, loss_iou, loss_obj, loss_cls, num_fg = output['loss'], output['loss_iou'], output['loss_obj'], output['loss_cls'], output['num_fg']
-        self.log('train/loss', loss, on_step=True, on_epoch=True, prog_bar=True, logger=True, sync_dist=True)
-        self.log('train/loss_iou', loss_iou, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
-        self.log('train/loss_obj', loss_obj, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
-        self.log('train/loss_cls', loss_cls, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
-        self.log('train/num_fg', num_fg, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
+        self.log('training/loss', loss, on_step=True, on_epoch=False, prog_bar=True, logger=True, sync_dist=True)
+        self.log('training/loss/iou_loss', loss_iou, on_step=True, on_epoch=False, prog_bar=False, logger=True, sync_dist=True)
+        self.log('training/loss/loss_obj', loss_obj, on_step=True, on_epoch=False, prog_bar=False, logger=True, sync_dist=True)
+        self.log('training/loss/cls_loss', loss_cls, on_step=True, on_epoch=False, prog_bar=False, logger=True, sync_dist=True)
+        self.log('training/num_fg', num_fg, on_step=True, on_epoch=False, prog_bar=False, logger=True, sync_dist=True)
+
+        lr = self.optimizers().param_groups[0]["lr"]
+
+        self.log(
+            "training/lr",
+            lr,
+            on_step=True,
+            on_epoch=False,
+            prog_bar=False,
+            sync_dist=False,
+        )
+
         return output
 
 
     def validation_step(self, batch, batch_idx):
         output = self(batch)  # (B, N, 4+1+C), (x, y, w, h)
-        loss, loss_iou, loss_obj, loss_cls, num_fg = output['loss'], output['loss_iou'], output['loss_obj'], output['loss_cls'], output['num_fg']
-        self.log('val/loss', loss, on_step=False, on_epoch=True, prog_bar=True, logger=True, sync_dist=True)
-        self.log('val/loss_iou', loss_iou, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
-        self.log('val/loss_obj', loss_obj, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
-        self.log('val/loss_cls', loss_cls, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
-        self.log('val/num_fg', num_fg, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
+        # loss, loss_iou, loss_obj, loss_cls, num_fg = output['loss'], output['loss_iou'], output['loss_obj'], output['loss_cls'], output['num_fg']
+        # self.log('val/loss', loss, on_step=False, on_epoch=True, prog_bar=True, logger=True, sync_dist=True)
+        # self.log('val/loss_iou', loss_iou, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
+        # self.log('val/loss_obj', loss_obj, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
+        # self.log('val/loss_cls', loss_cls, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
+        # self.log('val/num_fg', num_fg, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
 
         preds = output['output']  # (B, N, 4+1+C)
         
@@ -372,7 +384,10 @@ class MosModel(BaseModel):
     
 
     def on_validation_epoch_end(self):
-        
+        self.compute_val_metrics(split='validation')
+
+    def compute_val_metrics(self, split='validation'):
+
         outputs = self.validation_step_outputs
         if not outputs:
             return
@@ -449,8 +464,8 @@ class MosModel(BaseModel):
 
         dataset_coco.createIndex()
         if len(coco_preds) == 0:
-            for k in ["mAP", "mAP_50", "mAP_75", "mAP_s", "mAP_m", "mAP_l", "AR_1", "AR_10", "AR_100", "AR_s", "AR_m", "AR_l"]:
-                self.log(f"val/{k}", 0.0, on_step=False, on_epoch=True, prog_bar=(k in ["mAP", "mAP_50"]), logger=True, sync_dist=False, rank_zero_only=True)  
+            for k in ["mAP", "mAP_50", "mAP_75", "mAP_S", "mAP_M", "mAP_L"]: #, "AR_1", "AR_10", "AR_100", "AR_s", "AR_m", "AR_l"]:
+                self.log(f"{split}/metric/{k}", 0.0, on_step=False, on_epoch=True, prog_bar=(k in ["mAP", "mAP_50"]), logger=True, sync_dist=False, rank_zero_only=True)  
             # print("No detections to evaluate.")
             self.validation_step_outputs.clear()
             return
@@ -461,12 +476,13 @@ class MosModel(BaseModel):
         coco_eval.accumulate()
         coco_eval.summarize()
         stats = coco_eval.stats
+
         names = [
-            "mAP", "mAP_50", "mAP_75", "mAP_s", "mAP_m", "mAP_l", 
-            "AR_1", "AR_10", "AR_100", "AR_s", "AR_m", "AR_l"
+            "mAP", "mAP_50", "mAP_75", "mAP_S", "mAP_M", "mAP_L", 
+            # "AR_1", "AR_10", "AR_100", "AR_s", "AR_m", "AR_l"
         ]
         for i, n in enumerate(names):
-            self.log(f"val/{n}", stats[i], on_step=False, on_epoch=True, prog_bar=(n in ["mAP", "mAP_50"]), logger=True, sync_dist=False, rank_zero_only=True)
+            self.log(f"{split}/metric/{n}", stats[i], on_step=False, on_epoch=True, prog_bar=(n in ["mAP", "mAP_50"]), logger=True, sync_dist=False, rank_zero_only=True)
 
         self.validation_step_outputs.clear()
 
@@ -475,7 +491,7 @@ class MosModel(BaseModel):
 
     def on_test_epoch_end(self):
         self.save_detection_results()
-        self.on_validation_epoch_end()
+        self.compute_val_metrics(split='test')
     
     @torch.no_grad()
     def save_detection_results(self):
