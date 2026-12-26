@@ -153,6 +153,8 @@ class MosModel(BaseModel):
 
         self.validation_step_outputs = []
 
+        self.test_split = None
+
 
     def forward(self, batch):
         events = batch["events"] # xytp format
@@ -324,8 +326,9 @@ class MosModel(BaseModel):
 
     def validation_step(self, batch, batch_idx):
         output = self(batch)  # (B, N, 4+1+C), (x, y, w, h)
-        # loss, loss_iou, loss_obj, loss_cls, num_fg = output['loss'], output['loss_iou'], output['loss_obj'], output['loss_cls'], output['num_fg']
-        # self.log('val/loss', loss, on_step=False, on_epoch=True, prog_bar=True, logger=True, sync_dist=True)
+        loss, loss_iou, loss_obj, loss_cls, num_fg = output['loss'], output['loss_iou'], output['loss_obj'], output['loss_cls'], output['num_fg']
+        if self.test_split is None:
+            self.log('validation/metric/loss', loss, on_step=False, on_epoch=True, prog_bar=True, logger=True, sync_dist=True)
         # self.log('val/loss_iou', loss_iou, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
         # self.log('val/loss_obj', loss_obj, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
         # self.log('val/loss_cls', loss_cls, on_step=False, on_epoch=True, prog_bar=False, logger=True, sync_dist=True)
@@ -491,7 +494,7 @@ class MosModel(BaseModel):
 
     def on_test_epoch_end(self):
         self.save_detection_results()
-        self.compute_val_metrics(split='test')
+        self.compute_val_metrics(split=self.test_split)
     
     @torch.no_grad()
     def save_detection_results(self):

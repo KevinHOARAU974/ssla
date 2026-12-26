@@ -74,15 +74,29 @@ def main(train_cfg_path):
     checkpoint_dirpath = os.path.join(train_cfg.get('checkpoint_dir', 'checkpoints/'), f"{dataset_name}-{dt_string}")
     os.makedirs(checkpoint_dirpath, exist_ok=True)
     print(f"Saving checkpoints to %s" % checkpoint_dirpath)
-    checkpoint_callback = ModelCheckpoint(
+
+
+    checkpoint_map_callback = ModelCheckpoint(
         dirpath=checkpoint_dirpath,
+        filename="best_map_{epoch:03d}-{step}",
         monitor='validation/metric/mAP' if train_cfg.get('do_validation', True) else 'training/loss',
         save_top_k=1,
         mode='max' if train_cfg.get('do_validation', True) else "min",
         save_last=True,
         save_weights_only=False,
     )
-    callbacks = [checkpoint_callback]
+
+    checkpoint_loss_callback = ModelCheckpoint(
+        dirpath=checkpoint_dirpath,
+        filename="best_loss_{epoch:03d}-{step}",
+        monitor='validation/metric/loss',
+        save_top_k=1,
+        mode='min',
+        save_last=False,
+        save_weights_only=False,
+    )
+
+    callbacks = [checkpoint_map_callback, checkpoint_loss_callback]
     use_ema = train_cfg.get('use_ema', False)
     if use_ema:
         ema_callback = EMACallback()
@@ -133,7 +147,12 @@ def main(train_cfg_path):
     print(model.head)
 
     num_params = sum([np.prod(p.size()) for p in model.parameters()])
-    print(f"Training with {num_params} number of parameters.")
+    backbone_params = sum([np.prod(p.size()) for p in model.backbone.parameters()])
+    head_params = sum([np.prod(p.size()) for p in model.head.parameters()])
+
+    print(f'Total : {num_params}')
+    print(f'Backbone: {backbone_params}')
+    print(f'Head : {head_params}')
 
     wandb_logger.experiment.config.update(
         {"num_params": num_params},
@@ -142,7 +161,20 @@ def main(train_cfg_path):
 
     trainer.fit(model)
 
-    trainer.test(model, ckpt_path="best")
+
+    best_map_path = checkpoint_map_callback.best_model_path
+    best_loss_path = checkpoint_loss_callback.best_model_path
+
+    best_map_score = checkpoint_map_callback.best_model_score
+    best_loss_score = checkpoint_loss_callback.best_model_score
+
+    if best_map_path:
+        model.test_split = "test"
+        trainer.test(model, ckpt_path=best_map_path)
+
+    if best_loss_path:
+        model.test_split = "test_best_loss"
+        trainer.test(model, ckpt_path=best_loss_path)
 
 
 if __name__ == '__main__':
