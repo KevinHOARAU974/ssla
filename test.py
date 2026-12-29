@@ -46,7 +46,8 @@ def main(test_cfg_path):
         conf_thres=test_cfg.get('conf_thres', 0.001),
         iou_thres=test_cfg.get('iou_thres', 0.65),
         batch_size=batch_size, 
-        dataset=dataset, 
+        dataset=dataset,
+        dataset_path=test_cfg.get('dataset_path'), 
         window_size=window_size, 
         num_workers=test_cfg.get('num_workers', 2),
     ).to(device)

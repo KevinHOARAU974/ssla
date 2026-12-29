@@ -86,17 +86,22 @@ def main(train_cfg_path):
         save_weights_only=False,
     )
 
-    checkpoint_loss_callback = ModelCheckpoint(
-        dirpath=checkpoint_dirpath,
-        filename="best_loss_{epoch:03d}-{step}",
-        monitor='validation/metric/loss',
-        save_top_k=1,
-        mode='min',
-        save_last=False,
-        save_weights_only=False,
-    )
+    callbacks = [checkpoint_map_callback]
 
-    callbacks = [checkpoint_map_callback, checkpoint_loss_callback]
+    if train_cfg.get('do_validation', True):
+
+        checkpoint_loss_callback = ModelCheckpoint(
+            dirpath=checkpoint_dirpath,
+            filename="best_loss_{epoch:03d}-{step}",
+            monitor='validation/metric/loss',
+            save_top_k=1,
+            mode='min',
+            save_last=False,
+            save_weights_only=False,
+        )
+
+        callbacks.append(checkpoint_loss_callback)
+
     use_ema = train_cfg.get('use_ema', False)
     if use_ema:
         ema_callback = EMACallback()
@@ -163,18 +168,21 @@ def main(train_cfg_path):
 
 
     best_map_path = checkpoint_map_callback.best_model_path
-    best_loss_path = checkpoint_loss_callback.best_model_path
-
     best_map_score = checkpoint_map_callback.best_model_score
-    best_loss_score = checkpoint_loss_callback.best_model_score
+
+    if train_cfg.get('do_validation', True):
+        best_loss_path = checkpoint_loss_callback.best_model_path
+        best_loss_score = checkpoint_loss_callback.best_model_score
+
 
     if best_map_path:
         model.test_split = "test"
         trainer.test(model, ckpt_path=best_map_path)
 
-    if best_loss_path:
-        model.test_split = "test_best_loss"
-        trainer.test(model, ckpt_path=best_loss_path)
+    if train_cfg.get('do_validation', True):
+        if best_loss_path:
+            model.test_split = "test_best_loss"
+            trainer.test(model, ckpt_path=best_loss_path)
 
 
 if __name__ == '__main__':

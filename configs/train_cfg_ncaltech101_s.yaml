@@ -17,10 +17,10 @@ num_workers: 8
 batch_size: 8
 gradient_batch_size: 32 # equivalent batch size for gradient accumulation
 learning_rate: 1.0e-3
-weight_edcay: 0
+weight_decay: 0
 save_checkpoint: True
 max_epoch: 1
-do_validation: True
+do_validation: False
 sync_bn: True
 use_ema: True
 checkpoint_dir: 'checkpoints/'
